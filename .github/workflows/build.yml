@@ -1,26 +1,33 @@
-name: Build Extractor GUI
+name: Build ScsExtractorGui
 
 on:
   push:
-    branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: windows-latest
+
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v6
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v5
+      - name: Setup MSYS2 MinGW64
+        uses: msys2/setup-msys2@v2
         with:
-          dotnet-version: '11.0.x'
+          msystem: mingw64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-binutils
 
-      - name: Build GUI App
-        run: dotnet publish ExtractorGui.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:DebugType=None /p:DebugSymbols=false -o ./GUI_Output
+      - name: Build ScsExtractorGui.exe
+        shell: msys2 {0}
+        run: |
+          g++ -std=c++17 -O2 -mwindows main.cpp -o ScsExtractorGui.exe -lcomctl32 -lshell32 -lole32 -lcomdlg32
 
-      - name: Upload GUI Artifact
-        uses: actions/upload-artifact@v6
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: ExtractorGui-Win64
-          path: ./GUI_Output/
+          name: ScsExtractorGui-win64
+          path: ScsExtractorGui.exe
